@@ -4,6 +4,10 @@ import Hero from "@/components/Hero";
 import Services from "@/components/Services";
 import About from "@/components/About";
 import ContactHours from "@/components/ContactHours";
+import HowItWorks from "@/components/HowItWorks";
+import Dentists from "@/components/Dentists";
+import AiReceptionist from "@/components/AiReceptionist";
+import Faq from "@/components/Faq";
 import StructuredData from "@/components/StructuredData";
 
 export async function generateMetadata({
@@ -42,7 +46,11 @@ export default function Home() {
       <StructuredData />
       <Hero />
       <Services />
+      <HowItWorks />
+      <Dentists />
+      <AiReceptionist />
       <About />
+      <Faq />
       <ContactHours />
     </main>
   );

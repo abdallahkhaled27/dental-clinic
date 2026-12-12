@@ -10,7 +10,14 @@ export const clinicInfo = {
   name: "Bright Smile Dental",
   tagline: "Modern dental care for the whole family",
   phone: "+20 155 555 2764",
-  email: "abdallah.khaled2003@gmail.com",
+  // Shown to visitors (contact section, structured data, chatbot). This is
+  // a demo build, so it's a placeholder on the reserved .example domain
+  // rather than a real inbox a patient might actually write to.
+  email: "hello@brightsmile-dental.example",
+  // Where staff notifications (new bookings, new chatbot leads) are sent —
+  // see email.ts. Kept separate from the public address above so the demo
+  // can show a placeholder while the owner still receives real alerts.
+  notificationEmail: "abdallah.khaled2003@gmail.com",
   address: "Rehab City, New Cairo",
   // Digits only, country code first, no "+" or spaces — the format
   // wa.me links require.

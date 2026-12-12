@@ -38,7 +38,16 @@
     "tagline": "Modern dental care for the whole family",
     "intro": "{clinicName} combines friendly care with modern dentistry. Book your visit today and let us take care of your smile.",
     "bookAppointment": "Book Appointment",
-    "viewServices": "View Services"
+    "viewServices": "View Services",
+    "chipBooking": "Online booking",
+    "chipAi": "AI receptionist, 24/7",
+    "chipLanguages": "English & Arabic",
+    "previewTitle": "Clinic assistant",
+    "previewStatus": "Online now",
+    "previewQuestion": "Do you do teeth whitening?",
+    "previewAnswer": "Yes, we do! We're open Sunday to Thursday, 9 AM to 5 PM. Would you like me to book a slot?",
+    "previewFollowUp": "Tuesday at 11 AM, please.",
+    "previewBooked": "Done! Tuesday at 11:00 AM is booked. You'll get a reminder email the day before."
   },
   "About": {
     "kicker": "Who we are",
@@ -155,11 +164,49 @@
     "with": "With {dentist} — {specialty}",
     "depositPaid": "Deposit paid",
     "depositPending": "Deposit pending",
-  "depositConfirming": "Confirming payment…",
+    "depositConfirming": "Confirming payment…",
     "payDeposit": "Pay deposit",
     "depositRedirecting": "Redirecting...",
     "depositError": "Something went wrong. Please try again.",
     "depositSuccessBanner": "Thanks! We're confirming your deposit now — this can take a moment to show as paid below.",
     "depositCanceledBanner": "Payment was canceled. Your appointment is still reserved — you can pay the deposit any time from the list below."
+  },
+  "Demo": {
+    "badge": "Demo",
+    "banner": "A sample clinic built to showcase an AI receptionist and online booking. Clinic details are illustrative."
+  },
+  "HowItWorks": {
+    "kicker": "Booking made simple",
+    "title": "Book your visit in three steps",
+    "step1Title": "Choose a service and dentist",
+    "step1Body": "Pick the treatment you need and the dentist you'd like to see, then choose an open date and time.",
+    "step2Title": "Confirm with a small deposit",
+    "step2Body": "Secure your slot with a {deposit} EGP deposit paid online. The rest is settled at your visit.",
+    "step3Title": "Get a reminder",
+    "step3Body": "We email you a reminder the day before, and you can see all your appointments in your account."
+  },
+  "Dentists": {
+    "kicker": "Our team",
+    "title": "Meet our dentists"
+  },
+  "AiReceptionist": {
+    "kicker": "AI receptionist",
+    "title": "Questions at 2 AM? Our assistant is always on.",
+    "point1": "Answers questions about services, hours and location",
+    "point2": "Checks which days we're open",
+    "point3": "Books an appointment for you once you're signed in",
+    "cta": "Chat with our assistant"
+  },
+  "Faq": {
+    "kicker": "FAQ",
+    "title": "Frequently asked questions",
+    "q1": "Do I need to pay when I book?",
+    "a1": "A {deposit} EGP deposit confirms your appointment. The cost of the treatment itself is paid at the clinic.",
+    "q2": "How do I cancel or reschedule?",
+    "a2": "Call the clinic and our team will change it for you. If you cancel at least {hours} hours before your appointment, your deposit is refunded.",
+    "q3": "Do I need an account to book?",
+    "a3": "Yes, a free account lets you book, see your upcoming appointments and get reminders. You can sign up with email or Google.",
+    "q4": "Can I book through the chat?",
+    "a4": "Yes. Once you're signed in, the AI receptionist can book an appointment for you directly in the conversation."
   }
 }

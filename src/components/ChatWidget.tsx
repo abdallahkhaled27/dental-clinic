@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { OPEN_CHAT_EVENT } from "@/lib/chat-events";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -22,6 +23,16 @@ export default function ChatWidget() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Lets other parts of the page (e.g. the "Ask our AI receptionist"
+  // section on the homepage) open the chat without lifting this widget's
+  // state up into a shared provider — they dispatch this window event,
+  // see OpenChatButton.tsx.
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    window.addEventListener(OPEN_CHAT_EVENT, open);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, open);
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
