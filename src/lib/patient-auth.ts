@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { hash, compare, hashSync } from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import { hashToken } from "./token-hash";
 
 // A distinct cookie from staff's "session" — this is what keeps the two
 // audiences fully separate. A patient's cookie is meaningless to
@@ -26,7 +27,8 @@ function generateToken(): string {
 async function startSession(patientId: string): Promise<void> {
   const token = generateToken();
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
-  await prisma.patientSession.create({ data: { token, patientId, expiresAt } });
+  // Only the hash is stored — see token-hash.ts. The cookie keeps the token.
+  await prisma.patientSession.create({ data: { token: hashToken(token), patientId, expiresAt } });
 
   const cookieStore = await cookies();
   // No `expires` here — see the identical note in auth.ts: this makes it a
@@ -143,7 +145,8 @@ export async function requestPasswordReset(email: string, origin: string): Promi
   const token = generateToken();
   const expiresAt = new Date(Date.now() + PASSWORD_RESET_DURATION_MS);
   await prisma.passwordResetToken.create({
-    data: { token, patientId: patient.id, expiresAt },
+    // Only the hash is stored; the raw token travels in the email link.
+    data: { token: hashToken(token), patientId: patient.id, expiresAt },
   });
 
   // `origin` comes from the request the caller (the API route) received,
@@ -159,11 +162,12 @@ export async function resetPassword(
   token: string,
   newPassword: string,
 ): Promise<{ success: true } | { success: false; error: string }> {
-  const resetToken = await prisma.passwordResetToken.findUnique({ where: { token } });
+  const tokenHash = hashToken(token);
+  const resetToken = await prisma.passwordResetToken.findUnique({ where: { token: tokenHash } });
 
   if (!resetToken || resetToken.expiresAt < new Date()) {
     if (resetToken) {
-      await prisma.passwordResetToken.delete({ where: { token } }).catch(() => {});
+      await prisma.passwordResetToken.delete({ where: { token: tokenHash } }).catch(() => {});
     }
     return { success: false, error: "This reset link is invalid or has expired." };
   }
@@ -176,7 +180,7 @@ export async function resetPassword(
     }),
     // One-time use — deleting it here is what stops the same link being
     // replayed after it's already worked once.
-    prisma.passwordResetToken.delete({ where: { token } }),
+    prisma.passwordResetToken.delete({ where: { token: tokenHash } }),
     // Force re-login everywhere: if the reset was prompted by a
     // compromised account, whoever else is holding a live session (the
     // attacker included) gets signed out too, not just the browser doing
@@ -191,7 +195,7 @@ export async function logoutPatient(): Promise<void> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (token) {
-    await prisma.patientSession.deleteMany({ where: { token } });
+    await prisma.patientSession.deleteMany({ where: { token: hashToken(token) } });
   }
   cookieStore.delete(SESSION_COOKIE);
 }
@@ -199,15 +203,16 @@ export async function logoutPatient(): Promise<void> {
 export async function getPatientSessionByToken(token: string | undefined) {
   if (!token) return null;
 
+  const tokenHash = hashToken(token);
   const session = await prisma.patientSession.findUnique({
-    where: { token },
+    where: { token: tokenHash },
     include: { patient: true },
   });
 
   if (!session) return null;
 
   if (session.expiresAt < new Date()) {
-    await prisma.patientSession.delete({ where: { token } }).catch(() => {});
+    await prisma.patientSession.delete({ where: { token: tokenHash } }).catch(() => {});
     return null;
   }
 

@@ -3,6 +3,7 @@ import crypto from "crypto";
 import { hash, compare, hashSync } from "bcryptjs";
 import { cookies } from "next/headers";
 import { prisma } from "./prisma";
+import { hashToken } from "./token-hash";
 
 const SESSION_COOKIE = "session";
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
@@ -42,7 +43,8 @@ export async function attemptLogin(
 
   const token = generateToken();
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
-  await prisma.session.create({ data: { token, userId: user.id, expiresAt } });
+  // Only the hash is stored — see token-hash.ts. The cookie keeps the token.
+  await prisma.session.create({ data: { token: hashToken(token), userId: user.id, expiresAt } });
 
   const cookieStore = await cookies();
   // No `expires`/`maxAge` set here on purpose: that makes this a *session*
@@ -66,7 +68,7 @@ export async function logout(): Promise<void> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (token) {
-    await prisma.session.deleteMany({ where: { token } });
+    await prisma.session.deleteMany({ where: { token: hashToken(token) } });
   }
   cookieStore.delete(SESSION_COOKIE);
 }
@@ -77,15 +79,16 @@ export async function logout(): Promise<void> {
 export async function getSessionByToken(token: string | undefined) {
   if (!token) return null;
 
+  const tokenHash = hashToken(token);
   const session = await prisma.session.findUnique({
-    where: { token },
+    where: { token: tokenHash },
     include: { user: true },
   });
 
   if (!session) return null;
 
   if (session.expiresAt < new Date()) {
-    await prisma.session.delete({ where: { token } }).catch(() => {});
+    await prisma.session.delete({ where: { token: tokenHash } }).catch(() => {});
     return null;
   }
 

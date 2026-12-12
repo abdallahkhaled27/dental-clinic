@@ -135,7 +135,7 @@ model StaffUser {
 // no matter what the browser still has cached.
 model Session {
   id        String    @id @default(uuid())
-  token     String    @unique
+  token     String    @unique // SHA-256 of the cookie value (lib/token-hash.ts)
   userId    String
   user      StaffUser @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
@@ -165,7 +165,7 @@ model Patient {
 
 model PatientSession {
   id        String   @id @default(uuid())
-  token     String   @unique
+  token     String   @unique // SHA-256 of the cookie/link value (lib/token-hash.ts)
   patientId String
   patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   expiresAt DateTime
@@ -177,7 +177,7 @@ model PatientSession {
 // it's used, so a leaked/old link can't be replayed.
 model PasswordResetToken {
   id        String   @id @default(uuid())
-  token     String   @unique
+  token     String   @unique // SHA-256 of the cookie/link value (lib/token-hash.ts)
   patientId String
   patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
   expiresAt DateTime
