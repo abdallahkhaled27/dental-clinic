@@ -164,7 +164,7 @@ export async function sendStaffNewAppointmentEmail(params: {
   try {
     await resend.emails.send({
       from: FROM,
-      to: clinicInfo.email,
+      to: clinicInfo.notificationEmail,
       subject: `New booking: ${params.patientName} — ${params.date} at ${params.time}`,
       html: `
         <p>A new appointment was just booked:</p>
@@ -199,7 +199,7 @@ export async function sendStaffNewLeadEmail(params: {
   try {
     await resend.emails.send({
       from: FROM,
-      to: clinicInfo.email,
+      to: clinicInfo.notificationEmail,
       subject: `New lead: ${params.name}`,
       html: `
         <p>Someone showed interest through the chat and asked to be followed up with:</p>
