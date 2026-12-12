@@ -95,11 +95,16 @@ export async function createDepositCheckoutSession(
 // depositStatus ever becomes "paid" (see the model comment in
 // schema.prisma for why the client-side redirect alone can't be trusted
 // for this).
-export async function markDepositPaid(appointmentId: string): Promise<void> {
-  await prisma.appointment.update({
+//
+// Returns false when no appointment with that id exists any more (it was
+// cancelled while the patient was still on the Stripe page) — the webhook
+// then refunds the payment instead of keeping money for nothing.
+export async function markDepositPaid(appointmentId: string): Promise<boolean> {
+  const { count } = await prisma.appointment.updateMany({
     where: { id: appointmentId },
     data: { depositStatus: "paid" },
   });
+  return count > 0;
 }
 
 // Called from the admin cancel-appointment route before the appointment
@@ -140,4 +145,41 @@ export async function refundDeposit(appointment: Appointment): Promise<void> {
     where: { id: appointment.id },
     data: { depositStatus: "refunded" },
   });
+}
+
+// Called from the admin cancel-appointment route before deleting an
+// appointment whose deposit is still "pending". Without this, the Stripe
+// Checkout link from booking (also sitting in the patient's confirmation
+// email) stays payable for up to 24 hours after the booking is gone — the
+// patient could pay for an appointment that no longer exists.
+//
+// - Session still open: expire it, so the link stops accepting payment.
+// - Session already completed (the patient paid moments ago and the
+//   webhook hasn't landed yet): refund it, since the booking is going away.
+//
+// Throws on any Stripe failure so the caller can stop the cancellation
+// rather than delete the row and leave a live payment link behind.
+export async function closePendingDeposit(appointment: Appointment): Promise<void> {
+  if (appointment.depositStatus !== "pending" || !appointment.stripeSessionId) return;
+
+  const stripe = getStripe();
+  if (!stripe) {
+    throw new Error("Stripe isn't configured — can't close this appointment's payment link.");
+  }
+
+  const session = await stripe.checkout.sessions.retrieve(appointment.stripeSessionId);
+
+  if (session.status === "open") {
+    await stripe.checkout.sessions.expire(session.id);
+    return;
+  }
+
+  if (session.status === "complete" && session.payment_status === "paid" && session.payment_intent) {
+    await stripe.refunds.create({
+      payment_intent:
+        typeof session.payment_intent === "string"
+          ? session.payment_intent
+          : session.payment_intent.id,
+    });
+  }
 }

@@ -11,7 +11,7 @@ import { depositAmountEgp } from "@/lib/clinic-data";
 
 export async function POST(request: Request) {
   // 5 bookings per minute per IP — a real patient books once, not in bulk.
-  if (isRateLimited(`appointments:${getClientKey(request)}`, 5, 60_000)) {
+  if (await isRateLimited(`appointments:${getClientKey(request)}`, 5, 60_000)) {
     return NextResponse.json(
       { error: "Too many requests. Please wait a moment and try again." },
       { status: 429 },

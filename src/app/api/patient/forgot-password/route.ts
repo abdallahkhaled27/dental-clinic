@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   // 5 requests per minute per IP — see the identical check on the login
   // routes for why. Also stops this from being usable to mass-email
   // patients by hammering the endpoint.
-  if (isRateLimited(`forgot-password:${getClientKey(request)}`, 5, 60_000)) {
+  if (await isRateLimited(`forgot-password:${getClientKey(request)}`, 5, 60_000)) {
     return NextResponse.json(
       { error: "Too many requests. Please wait a minute and try again." },
       { status: 429 },
@@ -21,7 +21,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "A valid email is required." }, { status: 400 });
   }
 
-  await requestPasswordReset(email, new URL(request.url).origin);
+  // At most 3 reset emails per address per hour, whichever IPs ask — so
+  // nobody can flood one person's inbox from many machines. Over the limit
+  // we quietly skip sending but still return the usual response, so this
+  // reveals nothing about whether the account exists.
+  if (!(await isRateLimited(`forgot-password-account:${email}`, 3, 60 * 60_000))) {
+    await requestPasswordReset(email, new URL(request.url).origin);
+  }
 
   // Same response whether or not an account exists — see
   // requestPasswordReset's own comment for why that matters.

@@ -6,7 +6,7 @@ import { isRateLimited, getClientKey } from "@/lib/rate-limit";
 export async function POST(request: Request) {
   // 5 attempts per minute per IP — a reset token is a 64-character random
   // hex string, but this still keeps someone from hammering guesses at it.
-  if (isRateLimited(`reset-password:${getClientKey(request)}`, 5, 60_000)) {
+  if (await isRateLimited(`reset-password:${getClientKey(request)}`, 5, 60_000)) {
     return NextResponse.json(
       { error: "Too many attempts. Please wait a minute and try again." },
       { status: 429 },

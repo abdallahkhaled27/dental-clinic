@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   // 5 attempts per minute per IP — brute-forcing a password needs far more
   // guesses than that, so this doesn't slow down a real person mistyping
   // their password, but makes guessing genuinely impractical.
-  if (isRateLimited(`login:${getClientKey(request)}`, 5, 60_000)) {
+  if (await isRateLimited(`login:${getClientKey(request)}`, 5, 60_000)) {
     return NextResponse.json(
       { error: "Too many login attempts. Please wait a minute and try again." },
       { status: 429 },
@@ -22,6 +22,15 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "A valid email and password are required." },
       { status: 400 },
+    );
+  }
+
+  // A second limit per account, not just per IP: someone rotating through
+  // many IPs could otherwise keep guessing one person's password forever.
+  if (await isRateLimited(`login-account:${email}`, 10, 15 * 60_000)) {
+    return NextResponse.json(
+      { error: "Too many login attempts for this account. Please wait 15 minutes and try again." },
+      { status: 429 },
     );
   }
 
