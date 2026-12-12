@@ -17,13 +17,13 @@ import { createLead } from "@/lib/leads-db";
 import { verifyPatientSession } from "@/lib/patient-auth";
 import { buildBookAppointmentTool, captureLeadTool, checkDateTool } from "@/lib/tools";
 import { isRateLimited, getClientKey } from "@/lib/rate-limit";
+import { sanitizeChatMessages, type ChatMessage } from "@/lib/chat-input";
 import {
   sendAppointmentConfirmationEmail,
   sendStaffNewAppointmentEmail,
   sendStaffNewLeadEmail,
 } from "@/lib/email";
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
 type PatientSession = Awaited<ReturnType<typeof verifyPatientSession>>;
 
 function buildInstructions(
@@ -312,13 +312,14 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  const messages: ChatMessage[] | undefined = body?.messages;
+  // Never trust the client's conversation as-is — see chat-input.ts.
+  const messages = sanitizeChatMessages(body?.messages);
   // Trusted only as a hint for which language to answer in — never used
   // for anything data- or permission-sensitive, so an unset or bogus
   // value just falls back to English rather than needing validation.
   const locale = body?.locale === "ar" ? "ar" : "en";
 
-  if (!Array.isArray(messages) || messages.length === 0) {
+  if (!messages) {
     return new Response("messages is required", { status: 400 });
   }
 
