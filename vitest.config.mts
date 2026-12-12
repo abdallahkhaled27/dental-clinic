@@ -1,11 +1,10 @@
 import { defineConfig } from "vitest/config";
 
-// Only covers pure logic (src/lib) — no jsdom/React setup, since nothing
-// under test touches the DOM or the database. Route handlers and
-// components stay covered by the manual end-to-end checks (curl + a real
-// Postgres) done for each feature instead; this is for the validation
-// rules that kept being the actual source of real bugs (timezone, closed
-// days, same-day past times).
+// Unit tests only, in Node — no jsdom/React. Pure rules live next to
+// their code in src/lib; tests of route handlers and money/auth paths
+// (Stripe webhook, cancellation refunds, Google account linking) live in
+// src/test and mock Prisma, Stripe and next/headers with vi.mock, so they
+// run without a database. Real end-to-end flows are the Playwright suite.
 export default defineConfig({
   resolve: {
     alias: {
