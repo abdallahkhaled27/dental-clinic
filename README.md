@@ -128,6 +128,45 @@ npm run test:e2e   # end-to-end tests (Playwright)
 
 ---
 
+## Operations
+
+Where everything runs, and what to do when something goes wrong.
+
+| Piece | Where | Notes |
+|---|---|---|
+| App hosting | Vercel (project `dental-clinic`) | Every push to `main` deploys to production |
+| Database | **Neon** Postgres (database `neondb`) | Connection string is `DATABASE_URL` in Vercel (secret). Find the project at console.neon.tech |
+| Migrations | Applied automatically on each production deploy | `scripts/migrate-on-deploy.mjs`; preview deploys never touch the production DB |
+| Payments | Stripe | Webhook → `/api/stripe/webhook` |
+| Email | Resend | |
+| Error monitoring | Sentry (optional) | Off until `SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_DSN` are set in Vercel |
+| Uptime | `GET /api/health` | 200 when the app can reach the database, 503 when it can't. Point an uptime monitor at it |
+| Dependency updates | Dependabot | Weekly PRs, each must pass CI |
+
+### Backups and restore
+
+Neon keeps a restore window (point-in-time history) for every branch: Neon console → project → **Backup & Restore**. To recover from a bad change, restore to a timestamp before it. Check the window length on your plan and do a test restore into a new branch once, so the first time isn't during an incident.
+
+### Lost admin password
+
+Passwords are stored as bcrypt hashes and can't be recovered, only reset. In the Neon SQL Editor:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+SELECT email FROM "StaffUser";
+UPDATE "StaffUser"
+SET "passwordHash" = crypt('NEW-PASSWORD-HERE', gen_salt('bf', 10))
+WHERE email = 'admin@example.com';
+```
+
+Or locally with the production `DATABASE_URL`: set `ADMIN_EMAIL`/`ADMIN_PASSWORD` in `.env` and run `npx tsx prisma/create-admin.ts`.
+
+### If the site is down
+
+1. `GET /api/health`: a 503 means the database is unreachable. Check the Neon console (a suspended or over-quota project is the usual cause).
+2. Vercel → Deployments: if the latest deploy broke it, use **Instant Rollback** to the previous one.
+3. Sentry (once set up) shows the actual error and the route it came from.
+
 ## Rebranding for another clinic
 
 Clinic name, hours, contact details and copy live in `src/lib/clinic-data.ts` and `messages/*.json`. Dentists, services and the AI knowledge base are managed from the admin dashboard, so a new clinic can be set up without code changes to those.

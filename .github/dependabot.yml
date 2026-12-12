@@ -1,0 +1,18 @@
+# Weekly pull requests for outdated or vulnerable dependencies. Each one
+# runs the full CI (lint, build, unit + e2e tests) before it can be merged,
+# so an update that breaks the app shows up red instead of in production.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Minor/patch bumps arrive as one PR instead of a dozen.
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
