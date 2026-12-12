@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildContentSecurityPolicy, generateNonce } from "./csp";
+import { buildContentSecurityPolicy, generateNonce, sentryReportOrigin } from "./csp";
 
 describe("buildContentSecurityPolicy", () => {
   it("only allows scripts carrying this response's nonce in production", () => {
@@ -29,5 +29,17 @@ describe("generateNonce", () => {
   it("is different on every call", () => {
     const nonces = new Set(Array.from({ length: 50 }, () => generateNonce()));
     expect(nonces.size).toBe(50);
+  });
+});
+
+describe("sentryReportOrigin", () => {
+  it("allows only the DSN's ingest host, and nothing when monitoring is off", () => {
+    expect(sentryReportOrigin("https://abc@o123.ingest.de.sentry.io/456")).toBe("https://o123.ingest.de.sentry.io");
+    expect(sentryReportOrigin(undefined)).toBeNull();
+    expect(sentryReportOrigin("not a url")).toBeNull();
+    expect(buildContentSecurityPolicy("n", false, "https://o1.ingest.sentry.io")).toContain(
+      "connect-src 'self' https://o1.ingest.sentry.io",
+    );
+    expect(buildContentSecurityPolicy("n", false)).toContain("connect-src 'self';");
   });
 });
