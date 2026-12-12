@@ -5,6 +5,7 @@ import { localizeHref } from "@/i18n/routing";
 import { verifyPatientSession } from "@/lib/patient-auth";
 import PatientLoginForm from "@/components/PatientLoginForm";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 export async function generateMetadata({
   params,
@@ -36,7 +37,7 @@ export default async function PatientLoginPage({
   // Only ever redirect within our own site — an unvalidated `next` value
   // could otherwise be used to bounce a signed-in patient off to an
   // attacker-controlled URL.
-  const redirectTo = next?.startsWith("/") ? next : "/dashboard";
+  const redirectTo = safeRedirectPath(next, "/dashboard");
 
   const session = await verifyPatientSession();
   if (session) {

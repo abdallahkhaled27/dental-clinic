@@ -68,18 +68,46 @@ export async function registerPatient(
 // (so someone who registered with a password can also just use Google
 // afterward and land on the same account) or creates a new, password-less
 // one.
+//
+// Security: email/password registration never proves the registrant owns
+// the address. So an attacker could register first with someone else's
+// email and a password of their choosing — then, when the real owner later
+// signs in with Google, they'd land in that same account while the attacker
+// still knows its password ("pre-account takeover"). Google *does* prove
+// ownership, so on a Google sign-in into an account that has a password we
+// treat that password as untrusted: it's removed, along with every other
+// session and any outstanding reset link. The cost is that someone who
+// genuinely set their own password and then used Google has to use
+// "Forgot password" to set one again — a small price for closing the hole.
 export async function findOrCreatePatientFromGoogle(
   email: string,
   name: string,
 ): Promise<{ patientId: string }> {
-  const patient = await prisma.patient.upsert({
-    where: { email },
-    update: {},
-    create: { email, name, passwordHash: null },
-  });
+  const existing = await prisma.patient.findUnique({ where: { email } });
 
-  await startSession(patient.id);
-  return { patientId: patient.id };
+  let patientId: string;
+  if (!existing) {
+    // upsert, not create: two near-simultaneous first sign-ins (a double
+    // click) would otherwise race into a unique-email violation.
+    const created = await prisma.patient.upsert({
+      where: { email },
+      update: {},
+      create: { email, name, passwordHash: null },
+    });
+    patientId = created.id;
+  } else {
+    patientId = existing.id;
+    if (existing.passwordHash) {
+      await prisma.$transaction([
+        prisma.patient.update({ where: { id: existing.id }, data: { passwordHash: null } }),
+        prisma.patientSession.deleteMany({ where: { patientId: existing.id } }),
+        prisma.passwordResetToken.deleteMany({ where: { patientId: existing.id } }),
+      ]);
+    }
+  }
+
+  await startSession(patientId);
+  return { patientId };
 }
 
 export async function attemptPatientLogin(

@@ -4,6 +4,7 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { localizeHref } from "@/i18n/routing";
 import { verifyPatientSession } from "@/lib/patient-auth";
 import PatientRegisterForm from "@/components/PatientRegisterForm";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 export async function generateMetadata({
   params,
@@ -25,7 +26,7 @@ export default async function PatientRegisterPage({
   const { next } = await searchParams;
   // See the identical check (and the "next"/"redirectTo" contract note)
   // on the login page for why this is validated and kept locale-free.
-  const redirectTo = next?.startsWith("/") ? next : "/dashboard";
+  const redirectTo = safeRedirectPath(next, "/dashboard");
 
   const session = await verifyPatientSession();
   if (session) {
