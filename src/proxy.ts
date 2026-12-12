@@ -1,8 +1,9 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { routing } from "@/i18n/routing";
 import { getSessionByToken } from "@/lib/auth";
 import { getPatientSessionByToken } from "@/lib/patient-auth";
+import { buildContentSecurityPolicy, generateNonce } from "@/lib/csp";
 
 const handleI18nRouting = createMiddleware(routing);
 
@@ -22,7 +23,22 @@ const handleI18nRouting = createMiddleware(routing);
 // set in next.config.ts instead of here: headers set on NextResponse.next()
 // in middleware get overwritten by the framework's own response headers
 // before the page is actually served, so it has no effect from this file.)
-export async function proxy(request: NextRequest) {
+export async function proxy(incoming: NextRequest) {
+  // A fresh nonce and CSP for every page request (see lib/csp.ts). Next.js
+  // reads the nonce from the *request's* Content-Security-Policy header
+  // while rendering, so it's set on a copy of the request that every branch
+  // below passes along, and on the response so the browser enforces it.
+  const nonce = generateNonce();
+  const csp = buildContentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
+  const requestHeaders = new Headers(incoming.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+  const request = new NextRequest(incoming, { headers: requestHeaders });
+  const withCsp = <T extends NextResponse>(response: T): T => {
+    response.headers.set("Content-Security-Policy", csp);
+    return response;
+  };
+
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/admin")) {
@@ -31,7 +47,7 @@ export async function proxy(request: NextRequest) {
     // see admin/layout.tsx) but obviously can't require a session to view,
     // or signing in would redirect-loop against itself.
     if (pathname === "/admin/login") {
-      return;
+      return withCsp(NextResponse.next({ request: { headers: requestHeaders } }));
     }
     const token = request.cookies.get("session")?.value;
     const session = await getSessionByToken(token);
@@ -40,7 +56,7 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
-    return;
+    return withCsp(NextResponse.next({ request: { headers: requestHeaders } }));
   }
 
   // Everything else lives under the [locale] tree, so next-intl decides
@@ -72,7 +88,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return intlResponse;
+  return withCsp(intlResponse);
 }
 
 export const config = {

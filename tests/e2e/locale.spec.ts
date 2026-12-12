@@ -44,3 +44,25 @@ test.describe("language switcher", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   });
 });
+
+// The Content-Security-Policy is built per request in proxy.ts with a
+// fresh nonce. This checks it's actually sent, that the nonce really
+// changes between requests, and that the page still works under it (the
+// language switcher below needs client-side JavaScript to run).
+test.describe("content security policy", () => {
+  test("every page response carries a CSP with a fresh nonce", async ({ request }) => {
+    const first = await request.get("/");
+    const second = await request.get("/ar/login");
+    const admin = await request.get("/admin/login");
+    const nonceOf = (csp: string | undefined) => csp?.match(/'nonce-([^']+)'/)?.[1];
+
+    for (const response of [first, second, admin]) {
+      const csp = response.headers()["content-security-policy"];
+      expect(csp).toContain("frame-ancestors 'none'");
+      expect(nonceOf(csp)).toBeTruthy();
+    }
+    expect(nonceOf(first.headers()["content-security-policy"])).not.toBe(
+      nonceOf(second.headers()["content-security-policy"]),
+    );
+  });
+});
