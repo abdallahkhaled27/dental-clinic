@@ -10,7 +10,7 @@ import { isRateLimited, getClientKey } from "@/lib/rate-limit";
 // /api/appointments) — this is only for the case where a patient closed
 // the tab, let it expire, or the session failed, and wants another link.
 export async function POST(request: Request) {
-  if (isRateLimited(`stripe-checkout:${getClientKey(request)}`, 10, 60_000)) {
+  if (await isRateLimited(`stripe-checkout:${getClientKey(request)}`, 10, 60_000)) {
     return NextResponse.json(
       { error: "Too many requests. Please wait a moment and try again." },
       { status: 429 },

@@ -183,3 +183,14 @@ model PasswordResetToken {
   expiresAt DateTime
   createdAt DateTime @default(now())
 }
+
+// One fixed-window counter per rate-limit key (e.g. "login:<ip>"). Lives
+// in Postgres, not in server memory, because on Vercel each request can
+// land on a different serverless instance — an in-memory counter there
+// only ever sees a slice of the traffic, so the limit never really bites.
+// See lib/rate-limit.ts for the single atomic statement that updates it.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}

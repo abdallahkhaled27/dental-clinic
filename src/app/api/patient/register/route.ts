@@ -5,7 +5,7 @@ import { isRateLimited, getClientKey } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   // 5 sign-ups per minute per IP — a real patient registers once, not in bulk.
-  if (isRateLimited(`patient-register:${getClientKey(request)}`, 5, 60_000)) {
+  if (await isRateLimited(`patient-register:${getClientKey(request)}`, 5, 60_000)) {
     return NextResponse.json(
       { error: "Too many requests. Please wait a moment and try again." },
       { status: 429 },

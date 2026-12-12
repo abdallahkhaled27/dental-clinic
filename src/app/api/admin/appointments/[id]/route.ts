@@ -12,7 +12,7 @@ import {
   getSlotConflictKind,
 } from "@/lib/appointments-db";
 import { getDentists } from "@/lib/dentists";
-import { refundDeposit } from "@/lib/payments";
+import { refundDeposit, closePendingDeposit } from "@/lib/payments";
 import { cancellationNoticeHours } from "@/lib/clinic-data";
 
 export async function PATCH(
@@ -102,6 +102,23 @@ export async function DELETE(
         {
           error:
             "This appointment has a paid deposit that couldn't be refunded automatically, so it wasn't cancelled. Please refund it in the Stripe dashboard and try again.",
+        },
+        { status: 502 },
+      );
+    }
+  }
+
+  // An unpaid deposit's Checkout link must stop working before the booking
+  // disappears — see closePendingDeposit.
+  if (appointment.depositStatus === "pending") {
+    try {
+      await closePendingDeposit(appointment);
+    } catch (error) {
+      console.error("Failed to close the deposit payment link before cancelling:", error);
+      return NextResponse.json(
+        {
+          error:
+            "This appointment's deposit payment link couldn't be closed automatically, so it wasn't cancelled. Please expire the Checkout session in the Stripe dashboard and try again.",
         },
         { status: 502 },
       );

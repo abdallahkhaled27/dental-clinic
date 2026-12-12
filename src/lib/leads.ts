@@ -32,5 +32,9 @@ export function validateLead(input: Partial<NewLeadInput>): string | null {
     return "A valid email or phone number is required.";
   }
   if (!input.interest?.trim()) return "A note on their interest is required.";
+  // Caps on free text that ends up in the staff notification email and the
+  // admin table — keeps a single chat message from stuffing in pages of text.
+  if (input.name.trim().length > 100) return "Name is too long.";
+  if (input.interest.trim().length > 500) return "Note is too long.";
   return null;
 }

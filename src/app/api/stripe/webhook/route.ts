@@ -38,9 +38,23 @@ export async function POST(request: Request) {
   }
 
   if (event.type === "checkout.session.completed") {
-    const appointmentId = event.data.object.metadata?.appointmentId;
+    const checkoutSession = event.data.object;
+    const appointmentId = checkoutSession.metadata?.appointmentId;
     if (appointmentId) {
-      await markDepositPaid(appointmentId);
+      const updated = await markDepositPaid(appointmentId);
+      // The appointment was cancelled (row deleted) after this payment
+      // started. Refund it rather than keep a deposit with no booking
+      // behind it — and still answer 200, so Stripe doesn't keep retrying
+      // an event that can never succeed.
+      if (!updated && checkoutSession.payment_intent) {
+        console.warn(`Deposit paid for missing appointment ${appointmentId} — refunding.`);
+        await stripe.refunds.create({
+          payment_intent:
+            typeof checkoutSession.payment_intent === "string"
+              ? checkoutSession.payment_intent
+              : checkoutSession.payment_intent.id,
+        });
+      }
     } else {
       console.error("checkout.session.completed with no appointmentId in metadata:", event.data.object.id);
     }

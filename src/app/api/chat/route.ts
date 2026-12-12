@@ -17,10 +17,8 @@ import { createLead } from "@/lib/leads-db";
 import { verifyPatientSession } from "@/lib/patient-auth";
 import { buildBookAppointmentTool, captureLeadTool, checkDateTool } from "@/lib/tools";
 import { isRateLimited, getClientKey } from "@/lib/rate-limit";
-import { isValidEmail } from "@/lib/validation";
 import {
   sendAppointmentConfirmationEmail,
-  sendLeadConfirmationEmail,
   sendStaffNewAppointmentEmail,
   sendStaffNewLeadEmail,
 } from "@/lib/email";
@@ -276,15 +274,10 @@ async function runCaptureLead(argsJson: string): Promise<string> {
   try {
     const lead = await createLead(input as NewLeadInput);
 
-    // `contact` is either an email or a phone number (see leads.ts) —
-    // only send a confirmation email when it's actually an email address.
-    if (isValidEmail(lead.contact)) {
-      await sendLeadConfirmationEmail({
-        to: lead.contact,
-        name: lead.name,
-        interest: lead.interest,
-      });
-    }
+    // No confirmation email goes to the visitor here on purpose: a lead
+    // comes from an anonymous chat, so the address is whatever the visitor
+    // typed — mailing it would let anyone use the clinic's verified domain
+    // to send messages to any inbox. Staff are notified and follow up.
     await sendStaffNewLeadEmail({
       name: lead.name,
       contact: lead.contact,
@@ -305,7 +298,7 @@ export async function POST(request: Request) {
   // 15 messages per minute per IP — generous for a real conversation, but
   // stops someone from scripting repeated requests to burn through the
   // OpenAI budget.
-  if (isRateLimited(`chat:${getClientKey(request)}`, 15, 60_000)) {
+  if (await isRateLimited(`chat:${getClientKey(request)}`, 15, 60_000)) {
     return new Response("Too many messages. Please wait a moment and try again.", {
       status: 429,
     });
