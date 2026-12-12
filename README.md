@@ -135,7 +135,7 @@ Where everything runs, and what to do when something goes wrong.
 | Piece | Where | Notes |
 |---|---|---|
 | App hosting | Vercel (project `dental-clinic`) | Every push to `main` deploys to production |
-| Database | **Neon** Postgres (database `neondb`) | Connection string is `DATABASE_URL` in Vercel (secret). Find the project at console.neon.tech |
+| Database | **Neon** Postgres: project `dental-clinic` (ID `frosty-meadow-25779485`), branch `production`, database `neondb` | Lives in the Neon account **gando** (not the Google-login account). Connection string is `DATABASE_URL` in Vercel (secret) |
 | Migrations | Applied automatically on each production deploy | `scripts/migrate-on-deploy.mjs`; preview deploys never touch the production DB |
 | Payments | Stripe | Webhook → `/api/stripe/webhook` |
 | Email | Resend | |
@@ -145,7 +145,11 @@ Where everything runs, and what to do when something goes wrong.
 
 ### Backups and restore
 
-Neon keeps a restore window (point-in-time history) for every branch: Neon console → project → **Backup & Restore**. To recover from a bad change, restore to a timestamp before it. Check the window length on your plan and do a test restore into a new branch once, so the first time isn't during an incident.
+Neon console → `dental-clinic` → **Backup & Restore**.
+
+- **Point-in-time restore:** the free plan keeps a **6-hour** history window. A mistake noticed within 6 hours can be undone by restoring to a timestamp before it.
+- **Snapshots:** a manual snapshot was taken on 2026-12-12. Take a new one (**Create snapshot**) before any risky change, such as a migration that rewrites data, because anything older than 6 hours can only come back from a snapshot.
+- Before relying on either, do one test restore into a new branch, so the first time isn't during an incident.
 
 ### Lost admin password
 
