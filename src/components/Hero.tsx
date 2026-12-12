@@ -66,12 +66,12 @@ export default async function Hero() {
           <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-primary/10 blur-2xl" />
           <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xl">
             <div className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/20 text-sm font-semibold">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground text-sm font-semibold text-primary">
                 AI
               </span>
               <div>
                 <p className="text-sm font-semibold">{t("previewTitle")}</p>
-                <p className="text-xs opacity-80">{t("previewStatus")}</p>
+                <p className="text-xs">{t("previewStatus")}</p>
               </div>
             </div>
             <div className="space-y-3 p-4 text-sm">
