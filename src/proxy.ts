@@ -3,7 +3,7 @@ import createMiddleware from "next-intl/middleware";
 import { routing } from "@/i18n/routing";
 import { getSessionByToken } from "@/lib/auth";
 import { getPatientSessionByToken } from "@/lib/patient-auth";
-import { buildContentSecurityPolicy, generateNonce } from "@/lib/csp";
+import { buildContentSecurityPolicy, generateNonce, sentryReportOrigin } from "@/lib/csp";
 
 const handleI18nRouting = createMiddleware(routing);
 
@@ -29,7 +29,11 @@ export async function proxy(incoming: NextRequest) {
   // while rendering, so it's set on a copy of the request that every branch
   // below passes along, and on the response so the browser enforces it.
   const nonce = generateNonce();
-  const csp = buildContentSecurityPolicy(nonce, process.env.NODE_ENV === "development");
+  const csp = buildContentSecurityPolicy(
+    nonce,
+    process.env.NODE_ENV === "development",
+    sentryReportOrigin(process.env.NEXT_PUBLIC_SENTRY_DSN),
+  );
   const requestHeaders = new Headers(incoming.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", csp);
